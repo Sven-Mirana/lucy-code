@@ -1,7 +1,7 @@
 {
   "name": "lucy-code",
-  "version": "0.1.0",
-  "description": "Lucy Code 本地语音前端的安装、启动与排查助手（Apple Silicon Mac）",
+  "version": "0.2.0",
+  "description": "Lucy Code 本地语音前端的安装、启动与排查助手（Apple Silicon Mac 和 Windows）",
   "license": "GPL-3.0-only",
   "author": {
     "name": "Sven-Mirana",

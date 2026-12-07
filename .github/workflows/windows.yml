@@ -1,0 +1,36 @@
+name: Windows 安装与冒烟测试
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 从零安装（不装露西的声音，CI 机器没有显卡）
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\install.ps1 -NoLucyVoice -NoClaudeCheck -NoPath
+      - name: 文字处理单测
+        shell: powershell
+        run: |
+          $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
+          & $py -I -B -X utf8 "$env:LOCALAPPDATA\lucy-code\tests\test_speechtext.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: 冒烟测试（耳朵、回声消除、系统语音）
+        shell: powershell
+        run: |
+          $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
+          & $py -I -B -X utf8 "$env:LOCALAPPDATA\lucy-code\tests\smoke.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: 找得到 npm 装的 Claude Code（claude.cmd 外壳 → claude.exe）
+        shell: powershell
+        run: |
+          npm install -g @anthropic-ai/claude-code | Out-Null
+          $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
+          & $py -I -B -X utf8 -c "import sys,subprocess; sys.path.insert(0, r'$env:LOCALAPPDATA\lucy-code\src'); import bridge as B; e=B.find_claude(); print(e); out=subprocess.run([e,'--version'],capture_output=True,text=True,encoding='utf-8'); print(out.stdout.strip()); sys.exit(0 if 'Claude Code' in out.stdout else 1)"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: lucy-code.cmd 能启动（只看帮助）
+        shell: cmd
+        run: '"%USERPROFILE%\.local\bin\lucy-code.cmd" --help'

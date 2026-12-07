@@ -1,6 +1,6 @@
 ---
 name: lucy-code
-description: 帮用户安装、启动、调参和排查 Lucy Code（用嘴跟 Claude Code 说话的本地语音前端，Apple Silicon Mac）。用户提到 Lucy Code、lucy-code、露西语音、“用语音跟 Claude Code 说话”、语音改代码、装语音前端、露西听不见/不说话/老打断自己时使用。
+description: 帮用户安装、启动、调参和排查 Lucy Code（用嘴跟 Claude Code 说话的本地语音前端，Apple Silicon Mac 和 Windows 10/11）。用户提到 Lucy Code、lucy-code、露西语音、“用语音跟 Claude Code 说话”、语音改代码、装语音前端、露西听不见/不说话/老打断自己时使用。
 ---
 
 # Lucy Code 助手
@@ -9,10 +9,19 @@ Lucy Code 是一个独立的终端程序（不是在当前会话里运行的）�
 
 ## 安装
 
+### Mac
+
 1. 先确认环境：`uname -m` 是 `arm64`；`swiftc --version` 能运行（不能就请用户自己运行 `xcode-select --install`）；`claude --version` 能运行。
 2. 如果还没有源码：请用户提供仓库地址，克隆到他指定的位置。
 3. 在仓库目录运行 `./install.sh`（约 3 GB 下载，耗时较长，放后台跑并告诉用户进度）。安装目录默认 `~/.local/share/lucy-code`，命令在 `~/.local/bin/lucy-code`。
 4. 装完提醒：`~/.local/bin` 要在 PATH 里；第一次运行会弹麦克风授权。
+
+### Windows
+
+1. 确认 64 位 Windows 10 1803+/11，`claude --version` 能运行。用 `nvidia-smi` 看有没有 NVIDIA 显卡和显存：6 GB 以上才装露西的声音，否则用 Windows 自带中文语音。
+2. 在仓库目录的 PowerShell 里运行 `powershell -ExecutionPolicy Bypass -File .\install.ps1`（`-LucyVoice` 强制装露西的声音、`-NoLucyVoice` 不装、`-NoPath` 不改用户 PATH）。装露西的声音时下载约 7.5 GB，放后台跑。
+3. 安装目录 `%LOCALAPPDATA%\lucy-code`，命令 `%USERPROFILE%\.local\bin\lucy-code.cmd`；装完要新开终端窗口。
+4. 听不见：设置 → 隐私和安全性 → 麦克风 → 允许桌面应用访问麦克风。念中文不对：设置 → 时间和语言 → 语音 → 添加“中文(简体)”。
 
 ## 启动
 
@@ -34,7 +43,7 @@ lucy-code
 - **露西的声音没出来、一直是系统声音**：第一次加载模型约 1 分钟；日志里 `voice_ready` 出现之后才换成露西。
 - **唤醒词**：在 `voice-assets/models/kws/keywords.txt`，格式是拼音音素加 `@原词`。
 
-改完参数要用户退出（按两次 q）重开才生效。改代码后跑 `voice-assets/python/bin/python3 -I tests/test_speechtext.py` 确认单测通过。
+改完参数要用户退出（按两次 q）重开才生效。改代码后跑 `tests/test_speechtext.py` 和 `tests/smoke.py`（用安装目录里的 Python，Windows 上加 `-X utf8`）确认通过。
 
 ## 注意
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Lucy Code 安装脚本：下载 Python、依赖和四个语音模型（约 3 GB），编译录音放音小程序，装好 lucy-code 命令。
+# Lucy Code 安装脚本（Mac；Windows 用 install.ps1）：下载 Python、依赖和四个语音模型（约 3 GB），编译录音放音小程序，装好 lucy-code 命令。
 # 只支持 Apple Silicon 的 Mac。所有下载都来自官方发布地址，下载后逐个核对 SHA-256。
 #
 # 用法：./install.sh [安装目录]      默认装到 ~/.local/share/lucy-code，命令放在 ~/.local/bin/lucy-code
