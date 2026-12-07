@@ -11,7 +11,8 @@ param(
     [switch]$LucyVoice,
     [switch]$NoLucyVoice,
     [switch]$NoPath,
-    [switch]$NoClaudeCheck      # 只给自动测试用：没装 Claude Code 也继续
+    [switch]$NoClaudeCheck,     # 只给自动测试用：没装 Claude Code 也继续
+    [switch]$NoVoiceModels      # 只给自动测试用：露西的声音只装 Python 依赖，不下约 5 GB 的模型
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -65,8 +66,10 @@ if ($smi) {
 if ($NoLucyVoice) { $wantVoice = $false }
 elseif ($LucyVoice) { $wantVoice = $true }
 else { $wantVoice = $gpuMB -ge 6000 }
+$wantModels = $wantVoice -and -not $NoVoiceModels
 if ($gpuName) { Say "显卡：$gpuName（$([math]::Round($gpuMB / 1024)) GB 显存）" } else { Say '没检测到 NVIDIA 显卡' }
-if ($wantVoice) { Say '会装露西的声音（VoxCPM2 + PyTorch CUDA 版，约 7.5 GB）' }
+if ($wantModels) { Say '会装露西的声音（VoxCPM2 + PyTorch CUDA 版，约 7.5 GB）' }
+elseif ($wantVoice) { Say '只装露西声音的 Python 依赖（PyTorch CUDA 版，约 3 GB），不下模型（-NoVoiceModels，自动测试用）' }
 else { Say '不装露西的声音，一直用 Windows 自带的中文语音（要露西的声音：有 NVIDIA 显卡时加 -LucyVoice 重装）' }
 
 New-Item -ItemType Directory -Force -Path $Dest, $A, "$A\models\asr", "$A\models\kws", $DL, $BinDir | Out-Null
@@ -119,12 +122,14 @@ if ($wantVoice) {
     if ($LASTEXITCODE -ne 0) { Die '装 PyTorch 失败' }
     & $Py -m pip install --disable-pip-version-check -q --no-deps --only-binary :all: --require-hashes -r "$Src\requirements-win-voxcpm.txt"
     if ($LASTEXITCODE -ne 0) { Die '装 voxcpm 失败' }
-    $T = "$A\models\tts-torch"
-    New-Item -ItemType Directory -Force -Path $T | Out-Null
-    $HF = 'https://huggingface.co/openbmb/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd'
-    foreach ($f in 'config.json', 'special_tokens_map.json', 'tokenization_voxcpm2.py', 'tokenizer.json', 'tokenizer_config.json', 'audiovae.pth', 'model.safetensors') {
-        Fetch "$HF/$f" "$T\$f" (SumOf "models/tts-torch/$f")
-    }
+    if ($wantModels) {
+        $T = "$A\models\tts-torch"
+        New-Item -ItemType Directory -Force -Path $T | Out-Null
+        $HF = 'https://huggingface.co/openbmb/VoxCPM2/resolve/7936080b41163874f38610f46f438e2c0757f9fd'
+        foreach ($f in 'config.json', 'special_tokens_map.json', 'tokenization_voxcpm2.py', 'tokenizer.json', 'tokenizer_config.json', 'audiovae.pth', 'model.safetensors') {
+            Fetch "$HF/$f" "$T\$f" (SumOf "models/tts-torch/$f")
+        }
+    } else { Say '跳过露西声音的模型（-NoVoiceModels）' }
 } else {
     Say '6/6 跳过露西的声音'
     if (Test-Path "$A\models\tts-torch") { Remove-Item -Recurse -Force "$A\models\tts-torch" }
@@ -133,7 +138,7 @@ if ($wantVoice) {
 Say '核对全部模型文件'
 foreach ($line in Get-Content "$Src\assets\MODELS-win.sha256") {
     $sum, $rel = $line -split '  ', 2
-    if ($rel -like 'models/tts-torch/*' -and -not $wantVoice) { continue }
+    if ($rel -like 'models/tts-torch/*' -and -not $wantModels) { continue }
     $p = Join-Path $A ($rel -replace '/', '\')
     if (-not (Test-Path $p)) { Die "缺文件：$p" }
     if ((Get-FileHash -Algorithm SHA256 $p).Hash.ToLower() -ne $sum) { Die "校验不对：$p（删掉 $A\models 重跑）" }
@@ -155,7 +160,7 @@ if (-not $NoPath) {
 
 Say '自检'
 $voiceArg = @()
-if ($wantVoice) { $voiceArg = @('--voice') }
+if ($wantModels) { $voiceArg = @('--voice') }
 & $Py -I -B -X utf8 "$Dest\tests\test_speechtext.py" | Select-Object -Last 1
 & $Py -I -B -X utf8 "$Dest\tests\smoke.py" @voiceArg
 if ($LASTEXITCODE -ne 0) { Write-Host '自检有没通过的项目，见上面的 FAIL 行' -ForegroundColor Yellow }
@@ -165,4 +170,4 @@ Write-Host ''
 Write-Host '✓ 装好了。' -ForegroundColor Green -NoNewline
 Write-Host ' 新开一个终端窗口（建议用 Windows Terminal），进项目目录运行：lucy-code'
 Write-Host '第一次运行如果听不见：Windows 设置 → 隐私和安全性 → 麦克风，打开“允许桌面应用访问麦克风”。'
-if ($wantVoice) { Write-Host '露西的声音第一次加载要一点时间，期间先用 Windows 自带的语音说话。' }
+if ($wantModels) { Write-Host '露西的声音第一次加载要一点时间，期间先用 Windows 自带的语音说话。' }

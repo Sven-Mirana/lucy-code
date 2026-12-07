@@ -34,3 +34,20 @@ jobs:
       - name: lucy-code.cmd 能启动（只看帮助）
         shell: cmd
         run: '"%USERPROFILE%\.local\bin\lucy-code.cmd" --help'
+  windows-voice-deps:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PIP_NO_CACHE_DIR: "1"   # torch 的包有 2.75 GB，不留 pip 缓存，省磁盘
+    steps:
+      - uses: actions/checkout@v4
+      - name: 从零安装，带露西声音的 Python 依赖（PyTorch CUDA 12.8 版、voxcpm；CI 机器没有显卡，不下模型）
+        shell: powershell
+        run: powershell -ExecutionPolicy Bypass -File .\install.ps1 -LucyVoice -NoVoiceModels -NoClaudeCheck -NoPath
+      - name: 能导入 PyTorch、torchaudio 和 voxcpm（和 bridge.py 里 TorchVoice 的导入一样）
+        shell: powershell
+        run: |
+          $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
+          & $py -I -B -X utf8 -c "import torch, torchaudio; from voxcpm import VoxCPM; print('torch', torch.__version__, '| CUDA', torch.version.cuda, '| GPU', torch.cuda.is_available()); print('torchaudio', torchaudio.__version__); assert torch.version.cuda, 'not a CUDA build of torch'"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "C: free {0:N1} GB" -f ((Get-PSDrive C).Free / 1GB)
