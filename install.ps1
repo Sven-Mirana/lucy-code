@@ -88,13 +88,13 @@ if (-not (Test-Path $Py)) {
     if ($LASTEXITCODE -ne 0) { Die '解压 Python 失败' }
 }
 
-Say '2/6 Python 依赖（固定版本，只装现成的二进制包）'
-& $Py -m pip install --disable-pip-version-check -q --only-binary :all: -r "$Src\requirements-win.txt"
+Say '2/6 Python 依赖（固定版本，逐个核对 SHA-256，只装现成的二进制包）'
+& $Py -m pip install --disable-pip-version-check -q --only-binary :all: --require-hashes -r "$Src\requirements-win.txt"
 if ($LASTEXITCODE -ne 0) { Die '装依赖失败' }
 
 Say '3/6 识别模型 SenseVoice（k2-fsa/sherpa-onnx 转换版）'
 $Asr = 'sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09'
-Fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$Asr.tar.bz2" "$DL\asr.tar.bz2" $null
+Fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$Asr.tar.bz2" "$DL\asr.tar.bz2" '7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63'
 & tar.exe -xjf "$DL\asr.tar.bz2" -C $DL
 if ($LASTEXITCODE -ne 0) { Die '解压识别模型失败' }
 Copy-Item "$DL\$Asr\model.int8.onnx", "$DL\$Asr\tokens.txt" "$A\models\asr\"
@@ -115,9 +115,9 @@ Fetch 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero
 
 if ($wantVoice) {
     Say '6/6 露西的声音：PyTorch CUDA 12.8 版（约 3 GB）和 VoxCPM2（OpenBMB 官方，约 5 GB）'
-    & $Py -m pip install --disable-pip-version-check -q --only-binary :all: --extra-index-url https://download.pytorch.org/whl/cu128 -r "$Src\requirements-win-voice.txt"
+    & $Py -m pip install --disable-pip-version-check -q --only-binary :all: --require-hashes --extra-index-url https://download.pytorch.org/whl/cu128 -r "$Src\requirements-win-voice.txt"
     if ($LASTEXITCODE -ne 0) { Die '装 PyTorch 失败' }
-    & $Py -m pip install --disable-pip-version-check -q --no-deps voxcpm==2.0.3
+    & $Py -m pip install --disable-pip-version-check -q --no-deps --only-binary :all: --require-hashes -r "$Src\requirements-win-voxcpm.txt"
     if ($LASTEXITCODE -ne 0) { Die '装 voxcpm 失败' }
     $T = "$A\models\tts-torch"
     New-Item -ItemType Directory -Force -Path $T | Out-Null

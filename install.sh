@@ -43,12 +43,13 @@ if [ ! -x "$A/python/bin/python3" ]; then
 fi
 PY="$A/python/bin/python3"
 
-say "2/6 Python 依赖（固定版本，只装现成的二进制包）"
-"$PY" -m pip install --disable-pip-version-check -q --only-binary :all: -r "$SRC/requirements.txt"
+say "2/6 Python 依赖（固定版本，逐个核对 SHA-256，只装现成的二进制包）"
+"$PY" -m pip install --disable-pip-version-check -q --only-binary :all: --require-hashes -r "$SRC/requirements.txt"
 
 say "3/6 识别模型 SenseVoice（k2-fsa/sherpa-onnx 转换版）"
 ASR="sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09"
-fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$ASR.tar.bz2" "$DL/asr.tar.bz2"
+fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$ASR.tar.bz2" "$DL/asr.tar.bz2" \
+  "7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63"
 tar xjf "$DL/asr.tar.bz2" -C "$DL" "$ASR/model.int8.onnx" "$ASR/tokens.txt" "$ASR/README.md" 2>/dev/null || tar xjf "$DL/asr.tar.bz2" -C "$DL"
 cp "$DL/$ASR/model.int8.onnx" "$DL/$ASR/tokens.txt" "$A/models/asr/"
 [ -f "$DL/$ASR/README.md" ] && cp "$DL/$ASR/README.md" "$A/models/asr/"

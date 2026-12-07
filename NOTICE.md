@@ -23,7 +23,7 @@ Lucy Code 本身的代码以 GPL-3.0 发布。仓库里不附带模型权重和 
 - CPython 3.12.10：astral-sh/python-build-standalone 20250529 发行版，PSF 许可证。
 - Python 依赖：版本固定在 `requirements.txt`，包括 MLX、mlx-audio、sherpa-onnx、ONNX Runtime、NumPy、SciPy、transformers、tokenizers 等。各包的许可证随包安装在 `site-packages` 的 `*.dist-info` 里。
 - 录音放音小程序 `src/lucy-audio.swift` 使用 Apple 的 AVFoundation 框架，安装时在本机编译。
-- Windows：CPython 3.12.10 x86_64-pc-windows-msvc（同一发行版）；Python 依赖固定在 `requirements-win.txt`、`requirements-win-voice.txt`，包括 sounddevice（PortAudio，MIT）、livekit（WebRTC 音频处理，Apache-2.0）、PyTorch CUDA 12.8 版（BSD 风格许可，附带 NVIDIA CUDA 运行库，受 NVIDIA 许可约束）等。
+- Windows：CPython 3.12.10 x86_64-pc-windows-msvc（同一发行版）；Python 依赖固定在 `requirements-win.txt`、`requirements-win-voice.txt`、`requirements-win-voxcpm.txt`，包括 sounddevice（PortAudio，MIT）、livekit（WebRTC 音频处理，Apache-2.0）、PyTorch CUDA 12.8 版（BSD 风格许可，附带 NVIDIA CUDA 运行库，受 NVIDIA 许可约束）等。
 - `tests/fixtures/wake-16k.wav` 是本项目用露西的合成声音生成的测试音，随本项目以 GPL-3.0 发布。
 
 ## 与 Anthropic 的关系

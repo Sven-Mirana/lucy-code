@@ -1,0 +1,5 @@
+# 固定版本和 SHA-256，安装脚本用 pip --require-hashes 逐个核对。改了版本号要重算：tools/hash-requirements.sh
+# 单独用 --no-deps 装：它声明的依赖里有 gradio、modelscope、funasr 等推理用不上的大包，要用的都在 requirements-win-voice.txt 里
+voxcpm==2.0.3 \
+    --hash=sha256:24da58a30d094a9e9a7ead450ae9cffda0d31eaeba620b61ad99179dd87e486b \
+    --hash=sha256:db11caa8b24eb91ba94190f3707b06dbca82bb6b6911c04eccd12bde5b59086f
