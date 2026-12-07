@@ -11,7 +11,8 @@ PT=https://download.pytorch.org/whl/cu128
 COMMON=(--python-version 3.12 --only-binary :all: --no-header --no-annotate --quiet)
 MAC=(--python-platform aarch64-apple-darwin "${COMMON[@]}")
 WIN=(--python-platform x86_64-pc-windows-msvc "${COMMON[@]}")
-HDR="# 固定版本和 SHA-256，安装脚本用 pip --require-hashes 逐个核对。改了版本号要重算：tools/hash-requirements.sh"
+# 这几个文件只能用 ASCII：Windows 上 pip 按系统编码（西文 cp1252、中文 GBK）读它们，有中文就装不上
+HDR="# Pinned versions with SHA-256 hashes, checked by the installers via pip --require-hashes. After changing any version, run tools/hash-requirements.sh"
 FILES="requirements.txt requirements-win.txt requirements-win-voice.txt requirements-win-voxcpm.txt"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
@@ -40,14 +41,17 @@ h() { uv pip compile "$1" --no-deps --generate-hashes "${@:2}" -o "$T/out.txt"; 
 { echo "$HDR"; h "$T/requirements.txt" "${MAC[@]}"; } > requirements.txt
 { echo "$HDR"; h "$T/requirements-win.txt" "${WIN[@]}"; } > requirements-win.txt
 { echo "$HDR"
-  echo "# 装在 requirements-win.txt 之后；torch、torchaudio 来自 PyTorch 官方源 $PT"
+  echo "# Installed after requirements-win.txt. torch and torchaudio come from the official PyTorch index $PT"
   h "$T/voice-pypi.txt" "${WIN[@]}"
   h "$T/voice-pt.txt" "${WIN[@]}" --index-url "$PT"; } > requirements-win-voice.txt
 { echo "$HDR"
-  echo "# 单独用 --no-deps 装：它声明的依赖里有 gradio、modelscope、funasr 等推理用不上的大包，要用的都在 requirements-win-voice.txt 里"
+  echo "# Installed on its own with --no-deps: its declared deps pull in large packages not needed for inference (gradio, modelscope, funasr, ...); the ones it uses are in requirements-win-voice.txt"
   h "$T/requirements-win-voxcpm.txt" "${WIN[@]}"; } > requirements-win-voxcpm.txt
 
-# 3. 版本号一个都不能变
+# 3. 版本号一个都不能变，文件里只能有 ASCII
 for f in $FILES; do same "$T/$f" "$f" "$f 补完哈希后"; done
+for f in $FILES; do
+  if LC_ALL=C grep -q $'[\x80-\xff]' "$f"; then echo "✗ $f 里有非 ASCII 字符，Windows 上 pip 读不了" >&2; exit 1; fi
+done
 for f in $FILES; do printf '  %-30s %3d 个包  %5d 个哈希\n' "$f" "$(pins "$f" | wc -l)" "$(grep -c -- '--hash=sha256:' "$f")"; done
 echo "✓ 哈希已更新，版本号没变"
