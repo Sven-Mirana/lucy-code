@@ -1,0 +1,11 @@
+{
+  "name": "lucy-code",
+  "version": "0.1.0",
+  "description": "Lucy Code 本地语音前端的安装、启动与排查助手（Apple Silicon Mac）",
+  "license": "GPL-3.0-only",
+  "author": {
+    "name": "Sven-Mirana",
+    "url": "https://github.com/Sven-Mirana"
+  },
+  "homepage": "https://github.com/Sven-Mirana/lucy-code"
+}

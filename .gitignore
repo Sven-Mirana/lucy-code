@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+logs/
+run/
+voice-assets/
+.downloads/
+.DS_Store

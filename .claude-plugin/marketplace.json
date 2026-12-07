@@ -1,0 +1,14 @@
+{
+  "name": "lucy-code",
+  "owner": {
+    "name": "Sven-Mirana"
+  },
+  "plugins": [
+    {
+      "name": "lucy-code",
+      "source": "./plugin",
+      "description": "用嘴跟 Claude Code 说话改代码：安装、启动和排查 Lucy Code 本地语音前端（Apple Silicon Mac）"
+    }
+  ],
+  "description": "Lucy Code：用嘴跟 Claude Code 说话改代码的本地语音前端"
+}
