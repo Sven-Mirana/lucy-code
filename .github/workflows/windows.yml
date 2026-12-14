@@ -18,6 +18,12 @@ jobs:
           $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
           & $py -I -B -X utf8 "$env:LOCALAPPDATA\lucy-code\tests\test_speechtext.py"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: 免唤醒窗口与长句（开口在窗口里、说到窗口外的长句照样交）
+        shell: powershell
+        run: |
+          $py = "$env:LOCALAPPDATA\lucy-code\voice-assets\python\python.exe"
+          & $py -I -B -X utf8 "$env:LOCALAPPDATA\lucy-code\tests\test_window.py"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: 冒烟测试（耳朵、回声消除、系统语音）
         shell: powershell
         run: |

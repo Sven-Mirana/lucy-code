@@ -40,7 +40,7 @@ RUNDIR = os.path.join(ROOT, "run")
 ORIG_ENV = dict(os.environ)          # 给 claude 子进程用的环境（加模型离线变量之前的）
 
 CFG = dict(
-    awake_s=30.0,          # 叫过她、或她说完一句以后，多少秒内接着说不用再叫“露西”
+    awake_s=30.0,          # 叫过她、或她说完一句以后，多少秒内开口接着说不用再叫“露西”（按开口的时刻算：话长、说到窗口外才说完也算）
     end_silence_s=0.8,     # 停顿多久算一句说完
     partial_wait_s=1.6,    # 话像没说完（“然后……”“帮我……”）时，多等多久接下一段
     vad_threshold=0.5,
@@ -324,12 +324,13 @@ class Ears:
                         log("asr_failed", err=type(e).__name__)
 
     def _padded(self, start, n, samples, pad_s=0.25):
-        """断句切出的片段常把字头字尾切掉一点（单字“停”只剩 0.28 秒时识别会是空的）：从原始声音里前后各多取 0.25 秒。"""
+        """断句切出的片段常把字头字尾切掉一点（单字“停”只剩 0.28 秒时识别会是空的）：从原始声音里前后各多取 0.25 秒。
+        hist 只留最近约 30 秒：更长的一句，开头已经不在里面了，这时直接用断句给的整段，不然开头会被截掉。"""
         np = self.np
         pad = int(pad_s * 16000)
         a, b = start - pad, min(start + n + pad, self.fed)
         parts = [(i, w) for (i, w) in self.hist if i + len(w) > a and i < b]
-        if not parts:
+        if not parts or parts[0][0] > max(a, 0):
             return samples
         first = parts[0][0]
         x = np.concatenate([w for _, w in parts])
@@ -1019,8 +1020,12 @@ class Bridge:
                 log("loop_error", err=type(e).__name__)
                 self.ui.p("❌", "语音桥内部出错：%s: %s（照常继续）" % (type(e).__name__, e), "err")
 
-    def awake(self):
-        return self.open_mic or time.time() < self.awake_until or bool(self.perms) or self.mouth.speaking()
+    def awake(self, since=None):
+        """她在不在听。since＝这句话开口的时刻：开口时她在听（30 秒窗口里、她在说话、在等你批准）就算，
+        话长、说到窗口关了才说完也算。说话、等批准的那段时间由 on_tick 记进 awake_until；
+        awake_until 只往后延，所以按开口时刻判只会比按现在判多收，不会少收。"""
+        t = time.time() if since is None else min(since, time.time())
+        return self.open_mic or t < self.awake_until or bool(self.perms) or self.mouth.speaking()
 
     def wake(self):
         self.awake_until = max(self.awake_until, time.time() + CFG["awake_s"])
@@ -1038,8 +1043,11 @@ class Bridge:
                 log("echo_dropped", chars=len(raw), rms=int(u.get("rms", 0)), aec=int(aec))
                 return
         if not woke and not self.awake():
-            log("not_for_me", chars=len(raw))
-            return
+            if not self.awake(since=u["t_start"]):
+                log("not_for_me", chars=len(raw), late_s=round(u["t_start"] - self.awake_until, 1) if self.awake_until else "never")
+                return
+            # 开口时她还在听、识别完窗口已经关了（话长）：照样收。以前在这里整段被当成不是对她说的
+            log("awake_by_start", over_s=round(time.time() - self.awake_until, 1), audio_s=round(u["t_end"] - u["t_start"], 1))
         text = st.clean_spoken(st.strip_wake(raw) if woke else raw)
         if self.partial and time.time() <= self.partial[1] + 0.5:
             text = st.merge_prev(self.partial[0], text)
@@ -1268,6 +1276,9 @@ class Bridge:
     # -- 定时
     def on_tick(self):
         now = time.time()
+        if self.perms or self.mouth.speaking():
+            # 她在说话、在等你批准时也算在听：记成时刻。这时开口的话，说到一半这状态没了（撤回批准、按 s 让她闭嘴）也照样收
+            self.awake_until = max(self.awake_until, now)
         if self.partial and now > self.partial[1]:
             text, self.partial = self.partial[0], None
             if self.perms:

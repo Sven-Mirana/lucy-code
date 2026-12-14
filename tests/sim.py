@@ -61,10 +61,15 @@ def speech(text):
 
 
 def feed(br, pcm, pace=1.0):
+    """按真实速度喂，对着时刻表喂：每块固定 sleep 会越喂越慢（Mac 上一句 4.8 秒的话慢约 0.9 秒），
+    耳朵按到达时刻推算开口时刻，就会比真的晚。真麦克风的声音是按时到的。"""
     step = 1024
-    for i in range(0, len(pcm), step):
+    t0 = time.time()
+    for k, i in enumerate(range(0, len(pcm), step)):
         br.ears.feed(pcm[i:i + step])
-        time.sleep(step / 32000.0 / pace)
+        d = t0 + (k + 1) * step / 32000.0 / pace - time.time()
+        if d > 0:
+            time.sleep(d)
 
 
 def silence(br, s):
@@ -191,6 +196,22 @@ def main():
     say(br, "今天晚上吃什么好呢")
     time.sleep(3)
     results["6 没叫名字不交"] = not any("今天晚上吃什么" in l for l in ui.lines[n0:])
+
+    # 7 开口时还在免唤醒窗口里、说到窗口关了才说完（长句）：照样交给 Claude（12-14 实测这种整段被扔）
+    wait_quiet(br, 30)
+    c0 = sum(1 for l in open(B.LOGFILE) if " awake_by_start " in l)
+    n0 = len(ui.lines)
+    text = "请不要用任何工具直接用一句话告诉我一加一等于几"
+    pcm = speech(text)                          # 先合成好（第一次合成要一两秒，不能算进窗口里）
+    print("\n>>> 你说：%s（开口 1.5 秒后窗口就关，这句约 4.6 秒）" % text, flush=True)
+    silence(br, 0.3)
+    br.awake_until = time.time() + 1.5
+    feed(br, pcm)
+    silence(br, 1.3)
+    results["7 开口在窗口里、说完窗口已过：照样交"] = wait_line(ui, "你：", 20, n0) is not None
+    results["7 是按开口时刻判的"] = sum(1 for l in open(B.LOGFILE) if " awake_by_start " in l) > c0
+    wait_line(ui, "完成", 90, n0)
+    wait_quiet(br, 60)
 
     br.shutdown()
     print("\n================ 屏幕记录 ================")
